@@ -65,11 +65,12 @@
           </svg>
           <span>Reader</span>
         </button>
-        <button id="btn-ephemeral" class="pill-btn active" title="Ephemeral Mode: no history or cache persisted">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <button id="btn-profile" class="pill-btn profile-btn" title="Switch Profile (Personal, Work, Ephemeral)">
+          <span id="profile-dot" class="profile-dot"></span>
+          <span id="profile-label">Personal</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6"/>
           </svg>
-          <span>Ephemeral</span>
         </button>
         <button id="btn-palette" class="icon-btn" title="Command Palette (Cmd/Ctrl+K)" aria-label="Command Palette">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -96,6 +97,26 @@
         <span><kbd>Enter</kbd> Open</span>
         <span><kbd>Esc</kbd> Close</span>
       </div>
+    </div>
+  </div>
+
+  <div id="profile-backdrop" class="palette-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="palette-modal profile-modal">
+      <div class="profile-modal-header">
+        <span>Switch Profile</span>
+        <span class="profile-modal-sub">Opens new tab in selected profile</span>
+      </div>
+      <div id="profile-list" class="palette-results"></div>
+      <form id="new-profile-form" class="new-profile-form">
+        <input
+          id="new-profile-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Create new persistent profile (e.g. School)..."
+        />
+        <button type="submit" class="pill-btn active">Add</button>
+      </form>
     </div>
   </div>
 

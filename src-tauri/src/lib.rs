@@ -1,18 +1,20 @@
 mod bookmarks;
 mod privacy;
+mod profiles;
 
 use bookmarks::{load_bookmarks, save_bookmarks, Bookmark};
+use profiles::{load_profiles, profile_data_dir, save_profiles, Profile, ProfileStore};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::PageLoadEvent;
 use tauri::{
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalSize, State, Url,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalSize, Rect, State, Url,
     WebviewBuilder, WebviewUrl, Window, WindowBuilder, WindowEvent,
 };
 
-const CHROME_HEIGHT: f64 = 82.0;
-const DEFAULT_HOME_URL: &str = "https://www.google.com";
+const CHROME_HEIGHT: f64 = 84.0;
+const DEFAULT_HOME_URL: &str = "https://www.google.com/?hl=en&gl=us";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +23,9 @@ pub struct TabInfo {
     pub title: String,
     pub url: String,
     pub reader_mode: bool,
+    pub profile_id: String,
+    pub profile_name: String,
+    pub profile_color: String,
     pub ephemeral: bool,
 }
 
@@ -29,7 +34,8 @@ pub struct TabInfo {
 pub struct BrowserSnapshot {
     pub tabs: Vec<TabInfo>,
     pub active_tab_id: Option<String>,
-    pub ephemeral_default: bool,
+    pub active_profile_id: String,
+    pub profiles: Vec<Profile>,
     pub bookmarks: Vec<Bookmark>,
 }
 
@@ -37,8 +43,8 @@ pub struct BrowserState {
     pub tabs: Vec<TabInfo>,
     pub active_tab_id: Option<String>,
     pub next_tab_num: u64,
-    pub ephemeral_default: bool,
-    pub palette_open: bool,
+    pub profile_store: Option<ProfileStore>,
+    pub overlay_open: bool,
 }
 
 impl Default for BrowserState {
@@ -47,13 +53,31 @@ impl Default for BrowserState {
             tabs: Vec::new(),
             active_tab_id: None,
             next_tab_num: 1,
-            ephemeral_default: true,
-            palette_open: false,
+            profile_store: None,
+            overlay_open: false,
         }
     }
 }
 
 pub struct AppState(pub Mutex<BrowserState>);
+
+fn ensure_profiles(app: &AppHandle, state: &mut BrowserState) -> ProfileStore {
+    if let Some(ref store) = state.profile_store {
+        return store.clone();
+    }
+    let store = load_profiles(app);
+    state.profile_store = Some(store.clone());
+    store
+}
+
+fn active_profile_from_store(store: &ProfileStore) -> Profile {
+    store
+        .profiles
+        .iter()
+        .find(|p| p.id == store.active_profile_id)
+        .cloned()
+        .unwrap_or_else(|| ProfileStore::default().profiles[0].clone())
+}
 
 fn normalize_url(raw: &str) -> Result<Url, String> {
     let trimmed = raw.trim();
@@ -73,7 +97,7 @@ fn normalize_url(raw: &str) -> Result<Url, String> {
             return Ok(u);
         }
     }
-    Url::parse_with_params("https://www.google.com/search", &[("q", trimmed)])
+    Url::parse_with_params("https://www.google.com/search", &[("hl", "en"), ("q", trimmed)])
         .map_err(|e| format!("Search URL error: {e}"))
 }
 
@@ -92,11 +116,13 @@ fn window_logical_size(window: &Window) -> LogicalSize<f64> {
 
 fn emit_snapshot(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let guard = state.0.lock().expect("browser state lock");
+    let mut guard = state.0.lock().expect("browser state lock");
+    let store = ensure_profiles(app, &mut guard);
     let snapshot = BrowserSnapshot {
         tabs: guard.tabs.clone(),
         active_tab_id: guard.active_tab_id.clone(),
-        ephemeral_default: guard.ephemeral_default,
+        active_profile_id: store.active_profile_id,
+        profiles: store.profiles,
         bookmarks: load_bookmarks(app),
     };
     drop(guard);
@@ -105,30 +131,34 @@ fn emit_snapshot(app: &AppHandle) {
 
 fn sync_layout(app: &AppHandle, window: &Window) {
     let size = window_logical_size(window);
-    let (palette_open, active_id) = {
+    let (overlay_open, active_id) = {
         let state = app.state::<AppState>();
         let guard = state.0.lock().expect("browser state lock");
-        (guard.palette_open, guard.active_tab_id.clone())
+        (guard.overlay_open, guard.active_tab_id.clone())
     };
 
     if let Some(chrome) = app.get_webview("chrome") {
-        if palette_open {
-            let _ = chrome.set_position(LogicalPosition::new(0.0, 0.0));
-            let _ = chrome.set_size(LogicalSize::new(size.width, size.height));
+        let chrome_h = if overlay_open {
+            size.height
         } else {
-            let _ = chrome.set_position(LogicalPosition::new(0.0, 0.0));
-            let _ = chrome.set_size(LogicalSize::new(size.width, CHROME_HEIGHT.min(size.height)));
-        }
+            CHROME_HEIGHT.min(size.height)
+        };
+        let _ = chrome.set_bounds(Rect {
+            position: LogicalPosition::new(0.0, 0.0).into(),
+            size: LogicalSize::new(size.width, chrome_h).into(),
+        });
     }
 
     if let Some(tab_id) = active_id {
         if let Some(tab_wv) = app.get_webview(&tab_id) {
-            if palette_open {
+            if overlay_open {
                 let _ = tab_wv.hide();
             } else {
                 let content_h = (size.height - CHROME_HEIGHT).max(1.0);
-                let _ = tab_wv.set_position(LogicalPosition::new(0.0, CHROME_HEIGHT));
-                let _ = tab_wv.set_size(LogicalSize::new(size.width, content_h));
+                let _ = tab_wv.set_bounds(Rect {
+                    position: LogicalPosition::new(0.0, CHROME_HEIGHT).into(),
+                    size: LogicalSize::new(size.width, content_h).into(),
+                });
                 let _ = tab_wv.show();
             }
         }
@@ -143,23 +173,27 @@ fn create_tab_internal(
     let url = normalize_url(raw_url.as_deref().unwrap_or(DEFAULT_HOME_URL))?;
     let initial_title = title_from_url(&url);
 
-    let (tab_id, prev_active, ephemeral, palette_open) = {
+    let (tab_id, prev_active, profile) = {
         let state = app.state::<AppState>();
         let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+        let store = ensure_profiles(app, &mut guard);
+        let profile = active_profile_from_store(&store);
         let id = format!("tab-{}", guard.next_tab_num);
         guard.next_tab_num += 1;
         let prev = guard.active_tab_id.clone();
-        let eph = guard.ephemeral_default;
         guard.tabs.push(TabInfo {
             id: id.clone(),
             title: initial_title,
             url: url.to_string(),
             reader_mode: false,
-            ephemeral: eph,
+            profile_id: profile.id.clone(),
+            profile_name: profile.name.clone(),
+            profile_color: profile.color.clone(),
+            ephemeral: profile.ephemeral,
         });
         guard.active_tab_id = Some(id.clone());
-        guard.palette_open = false;
-        (id, prev, eph, false)
+        guard.overlay_open = false;
+        (id, prev, profile)
     };
 
     if let Some(prev_id) = prev_active {
@@ -173,9 +207,8 @@ fn create_tab_internal(
     let tab_id_for_hook = tab_id.clone();
     let app_for_hook = app.clone();
 
-    let builder = WebviewBuilder::new(&tab_id, WebviewUrl::External(url))
+    let mut builder = WebviewBuilder::new(&tab_id, WebviewUrl::External(url))
         .initialization_script(privacy::PRIVACY_INIT_SCRIPT)
-        .incognito(ephemeral)
         .on_page_load(move |_wv, payload| {
             if payload.event() == PageLoadEvent::Finished {
                 let loaded_url = payload.url().clone();
@@ -192,6 +225,13 @@ fn create_tab_internal(
             }
         });
 
+    if profile.ephemeral {
+        builder = builder.incognito(true);
+    } else {
+        let data_dir = profile_data_dir(app, &profile.id)?;
+        builder = builder.data_directory(data_dir);
+    }
+
     let _wv = window
         .add_child(
             builder,
@@ -200,9 +240,7 @@ fn create_tab_internal(
         )
         .map_err(|e| format!("Failed to create tab webview: {e}"))?;
 
-    if !palette_open {
-        sync_layout(app, window);
-    }
+    sync_layout(app, window);
     emit_snapshot(app);
     Ok(tab_id)
 }
@@ -216,7 +254,7 @@ fn switch_tab_internal(app: &AppHandle, window: &Window, tab_id: &str) -> Result
         }
         let prev = guard.active_tab_id.clone();
         guard.active_tab_id = Some(tab_id.to_string());
-        guard.palette_open = false;
+        guard.overlay_open = false;
         prev
     };
 
@@ -278,18 +316,21 @@ fn close_tab_internal(app: &AppHandle, window: &Window, tab_id: &str) -> Result<
 fn init_browser(app: AppHandle, window: Window) -> Result<BrowserSnapshot, String> {
     let is_empty = {
         let state = app.state::<AppState>();
-        let guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+        let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+        let _ = ensure_profiles(&app, &mut guard);
         guard.tabs.is_empty()
     };
     if is_empty {
         create_tab_internal(&app, &window, None)?;
     }
     let state = app.state::<AppState>();
-    let guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+    let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+    let store = ensure_profiles(&app, &mut guard);
     Ok(BrowserSnapshot {
         tabs: guard.tabs.clone(),
         active_tab_id: guard.active_tab_id.clone(),
-        ephemeral_default: guard.ephemeral_default,
+        active_profile_id: store.active_profile_id,
+        profiles: store.profiles,
         bookmarks: load_bookmarks(&app),
     })
 }
@@ -315,7 +356,7 @@ fn navigate(app: AppHandle, window: Window, input: String) -> Result<(), String>
     let active_id = {
         let state = app.state::<AppState>();
         let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
-        guard.palette_open = false;
+        guard.overlay_open = false;
         let id = guard.active_tab_id.clone();
         if let Some(ref active) = id {
             if let Some(tab) = guard.tabs.iter_mut().find(|t| &t.id == active) {
@@ -392,13 +433,63 @@ fn toggle_reader_mode(app: AppHandle) {
 }
 
 #[tauri::command]
-fn toggle_ephemeral_mode(app: AppHandle) {
+fn switch_profile(app: AppHandle, window: Window, profile_id: String) -> Result<String, String> {
     {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock().expect("browser state lock");
-        guard.ephemeral_default = !guard.ephemeral_default;
+        let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+        let mut store = ensure_profiles(&app, &mut guard);
+        if !store.profiles.iter().any(|p| p.id == profile_id) {
+            return Err("Profile not found".to_string());
+        }
+        store.active_profile_id = profile_id;
+        save_profiles(&app, &store)?;
+        guard.profile_store = Some(store);
     }
-    emit_snapshot(&app);
+    create_tab_internal(&app, &window, None)
+}
+
+#[tauri::command]
+fn create_profile(app: AppHandle, window: Window, name: String) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err("Profile name cannot be empty".to_string());
+    }
+    let slug: String = trimmed
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect();
+    let palette = ["#38bdf8", "#f472b6", "#fb7185", "#a78bfa", "#34d399"];
+
+    let new_id = {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
+        let mut store = ensure_profiles(&app, &mut guard);
+        let mut id = slug.trim_matches('-').to_string();
+        if id.is_empty() {
+            id = format!("profile-{}", store.profiles.len() + 1);
+        }
+        let mut unique = id.clone();
+        let mut n = 2;
+        while store.profiles.iter().any(|p| p.id == unique) {
+            unique = format!("{id}-{n}");
+            n += 1;
+        }
+        let color = palette[store.profiles.len() % palette.len()].to_string();
+        store.profiles.push(Profile {
+            id: unique.clone(),
+            name: trimmed.to_string(),
+            ephemeral: false,
+            color,
+        });
+        store.active_profile_id = unique.clone();
+        save_profiles(&app, &store)?;
+        guard.profile_store = Some(store);
+        unique
+    };
+
+    create_tab_internal(&app, &window, None)?;
+    Ok(new_id)
 }
 
 #[tauri::command]
@@ -406,7 +497,7 @@ fn set_palette_open(app: AppHandle, window: Window, open: bool) {
     {
         let state = app.state::<AppState>();
         let mut guard = state.0.lock().expect("browser state lock");
-        guard.palette_open = open;
+        guard.overlay_open = open;
     }
     sync_layout(&app, &window);
     if open {
@@ -509,7 +600,8 @@ pub fn run() {
             go_forward,
             reload_tab,
             toggle_reader_mode,
-            toggle_ephemeral_mode,
+            switch_profile,
+            create_profile,
             set_palette_open,
             toggle_bookmark,
         ])
@@ -562,7 +654,7 @@ pub fn run() {
                     }
                     "focus-url" => {
                         if let Ok(mut guard) = app.state::<AppState>().0.lock() {
-                            guard.palette_open = false;
+                            guard.overlay_open = false;
                         }
                         sync_layout(app, &window);
                         if let Some(chrome) = app.get_webview("chrome") {
@@ -574,8 +666,8 @@ pub fn run() {
                         let open = {
                             let state = app.state::<AppState>();
                             let mut guard = state.0.lock().expect("browser state lock");
-                            guard.palette_open = !guard.palette_open;
-                            guard.palette_open
+                            guard.overlay_open = !guard.overlay_open;
+                            guard.overlay_open
                         };
                         sync_layout(app, &window);
                         if open {
