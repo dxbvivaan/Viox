@@ -1,0 +1,10 @@
+# Rust / Cargo
+src-tauri/target/
+src-tauri/gen/
+
+# Node / Build tooling
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db

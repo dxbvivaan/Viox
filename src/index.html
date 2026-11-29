@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Blaze</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="chrome">
+    <div class="tab-strip">
+      <div class="brand" title="Project Blaze">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ff9f43"/>
+        </svg>
+      </div>
+      <div id="tabs" class="tabs-list" role="tablist"></div>
+      <button id="btn-new-tab" class="icon-btn new-tab-btn" title="New Tab (Cmd/Ctrl+T)" aria-label="New Tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <div class="nav-group">
+        <button id="btn-back" class="icon-btn" title="Back" aria-label="Back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <button id="btn-forward" class="icon-btn" title="Forward" aria-label="Forward">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
+        <button id="btn-reload" class="icon-btn" title="Reload (Cmd/Ctrl+R)" aria-label="Reload">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="url-form" class="url-bar-wrap">
+        <input
+          id="url-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Search DuckDuckGo or enter URL..."
+          aria-label="Address and search bar"
+        />
+        <button id="btn-bookmark" type="button" class="inline-btn" title="Bookmark this page" aria-label="Bookmark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="actions-group">
+        <button id="btn-reader" class="pill-btn" title="Toggle Reader Mode (Cmd/Ctrl+Shift+R)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+          <span>Reader</span>
+        </button>
+        <button id="btn-ephemeral" class="pill-btn active" title="Ephemeral Mode: no history or cache persisted">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>Ephemeral</span>
+        </button>
+        <button id="btn-palette" class="icon-btn" title="Command Palette (Cmd/Ctrl+K)" aria-label="Command Palette">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="palette-backdrop" class="palette-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="palette-modal">
+      <input
+        id="palette-input"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        placeholder="Jump to open tab, bookmark, or search DuckDuckGo..."
+      />
+      <div id="palette-results" class="palette-results"></div>
+      <div class="palette-hint">
+        <span><kbd>↑↓</kbd> Navigate</span>
+        <span><kbd>Enter</kbd> Open</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
