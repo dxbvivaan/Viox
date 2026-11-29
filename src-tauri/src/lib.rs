@@ -12,7 +12,7 @@ use tauri::{
 };
 
 const CHROME_HEIGHT: f64 = 82.0;
-const DEFAULT_HOME_URL: &str = "https://duckduckgo.com";
+const DEFAULT_HOME_URL: &str = "https://www.google.com";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,7 +73,7 @@ fn normalize_url(raw: &str) -> Result<Url, String> {
             return Ok(u);
         }
     }
-    Url::parse_with_params("https://duckduckgo.com/", &[("q", trimmed)])
+    Url::parse_with_params("https://www.google.com/search", &[("q", trimmed)])
         .map_err(|e| format!("Search URL error: {e}"))
 }
 

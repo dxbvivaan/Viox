@@ -8,11 +8,11 @@
 
 - **Sub-10 MB Footprint & Instant Boot:** Compiled with LTO and size optimization (`opt-level = "z"`, `strip = true`), with pure HTML/CSS/Vanilla JS browser chrome.
 - **Native Multi-Tab Webviews:** Each tab runs in an isolated native OS child webview via Tauri v2's multi-webview API.
-- **Unified Search & URL Bar:** Enter any URL directly or type a query to search with **DuckDuckGo**.
+- **Unified Search & URL Bar:** Enter any URL directly or type a query to search with **Google**.
 - **Built-in Ad/Tracker & Cookie Banner Blocker:** Injects a lightweight initialization script into every tab to block common ad/tracker endpoints and strip intrusive cookie consent overlays.
 - **1-Click Reader Mode:** Strips page clutter and stylesheets to render clean, distraction-free typography.
 - **Ephemeral Mode & Local Bookmarks:** Avoids persisting browsing history or cache to disk unless you explicitly star a page to save it in `bookmarks.json`.
-- **Command Palette (`Cmd/Ctrl + K`):** Jump between open tabs, open saved bookmarks, or search DuckDuckGo from anywhere.
+- **Command Palette (`Cmd/Ctrl + K`):** Jump between open tabs, open saved bookmarks, or search Google from anywhere.
 
 ---
 
