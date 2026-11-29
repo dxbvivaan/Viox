@@ -68,7 +68,7 @@ jobs:
         run: npm install --no-save @tauri-apps/cli@^2
 
       - name: Build Windows (${{ matrix.arch }})
-        run: npx tauri build --target ${{ matrix.target }}
+        run: npx tauri build --target ${{ matrix.target }} --bundles nsis
 
       - name: Stage Windows Artifacts
         shell: pwsh
@@ -76,15 +76,9 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $base = "src-tauri/target/${{ matrix.target }}/release"
           $nsis = Get-ChildItem "$base/bundle/nsis/*.exe" | Select-Object -First 1
-          $msi  = Get-ChildItem "$base/bundle/msi/*.msi" | Select-Object -First 1
           if ($nsis) { Copy-Item $nsis.FullName "dist/Project-Blaze-win-${{ matrix.arch }}.exe" }
-          if ($msi)  { Copy-Item $msi.FullName  "dist/Project-Blaze-win-${{ matrix.arch }}.msi" }
-          $exe = Get-Item "$base/project-blaze.exe"
-          Copy-Item $exe.FullName "dist/Project-Blaze.exe"
-          Compress-Archive -Path "dist/Project-Blaze.exe" -DestinationPath "dist/Project-Blaze-win-${{ matrix.arch }}.zip"
-          Remove-Item "dist/Project-Blaze.exe"
 
       - name: Upload Windows Release Assets
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Project-Blaze-win-${{ matrix.arch }}.*
+          files: dist/Project-Blaze-win-${{ matrix.arch }}.exe

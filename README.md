@@ -35,8 +35,8 @@ Download the latest release from the [GitHub Releases](../../releases) page:
 
 - **macOS (Universal — Apple Silicon M1/M2/M3/M4 & Intel):** `Project-Blaze-macOS.dmg`
   - Supports **macOS 10.15 (Catalina)** and all newer macOS versions.
-- **Windows x64:** `Project-Blaze-win-x64.exe`, `Project-Blaze-win-x64.msi`, or portable `Project-Blaze-win-x64.zip`
-- **Windows ARM64:** `Project-Blaze-win-arm64.exe`, `Project-Blaze-win-arm64.msi`, or portable `Project-Blaze-win-arm64.zip`
+- **Windows x64:** `Project-Blaze-win-x64.exe`
+- **Windows ARM64:** `Project-Blaze-win-arm64.exe`
   - Configured with `embedBootstrapper` for WebView2 so it works out-of-the-box across **Windows 7, 8.1, 10, and 11**, even on systems without Edge WebView2 pre-installed.
 
 ### macOS Gatekeeper Note (Unsigned Builds)
