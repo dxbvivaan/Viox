@@ -9,6 +9,7 @@ const btnBack = document.getElementById("btn-back");
 const btnForward = document.getElementById("btn-forward");
 const btnReload = document.getElementById("btn-reload");
 const btnReader = document.getElementById("btn-reader");
+const btnShield = document.getElementById("btn-shield");
 const btnProfile = document.getElementById("btn-profile");
 const profileDot = document.getElementById("profile-dot");
 const profileLabel = document.getElementById("profile-label");
@@ -23,6 +24,9 @@ const profileBackdrop = document.getElementById("profile-backdrop");
 const profileList = document.getElementById("profile-list");
 const newProfileForm = document.getElementById("new-profile-form");
 const newProfileInput = document.getElementById("new-profile-input");
+
+const shieldBackdrop = document.getElementById("shield-backdrop");
+const shieldProfileInfo = document.getElementById("shield-profile-info");
 
 let state = {
   tabs: [],
@@ -97,9 +101,11 @@ function render() {
 function closeAllOverlays() {
   const wasOpen =
     !paletteBackdrop.classList.contains("hidden") ||
-    !profileBackdrop.classList.contains("hidden");
+    !profileBackdrop.classList.contains("hidden") ||
+    !shieldBackdrop.classList.contains("hidden");
   paletteBackdrop.classList.add("hidden");
   profileBackdrop.classList.add("hidden");
+  shieldBackdrop.classList.add("hidden");
   if (wasOpen) {
     invoke("set_palette_open", { open: false });
   }
@@ -113,6 +119,7 @@ function focusUrlBar() {
 
 function openPalette() {
   profileBackdrop.classList.add("hidden");
+  shieldBackdrop.classList.add("hidden");
   paletteBackdrop.classList.remove("hidden");
   invoke("set_palette_open", { open: true });
   paletteInput.value = "";
@@ -130,6 +137,7 @@ function togglePalette() {
 
 function openProfileModal() {
   paletteBackdrop.classList.add("hidden");
+  shieldBackdrop.classList.add("hidden");
   profileBackdrop.classList.remove("hidden");
   invoke("set_palette_open", { open: true });
   renderProfiles();
@@ -138,6 +146,21 @@ function openProfileModal() {
 function toggleProfileModal() {
   if (profileBackdrop.classList.contains("hidden")) {
     openProfileModal();
+  } else {
+    closeAllOverlays();
+  }
+}
+
+function toggleShieldModal() {
+  if (shieldBackdrop.classList.contains("hidden")) {
+    paletteBackdrop.classList.add("hidden");
+    profileBackdrop.classList.add("hidden");
+    const prof = getActiveProfile();
+    shieldProfileInfo.textContent = prof.ephemeral
+      ? `Active profile: ${prof.name} (Incognito — no cookies, cache, or history saved).`
+      : `Active profile: ${prof.name} (Persistent — cookies & logins isolated per profile).`;
+    shieldBackdrop.classList.remove("hidden");
+    invoke("set_palette_open", { open: true });
   } else {
     closeAllOverlays();
   }
@@ -278,6 +301,7 @@ btnBack.addEventListener("click", () => invoke("go_back"));
 btnForward.addEventListener("click", () => invoke("go_forward"));
 btnReload.addEventListener("click", () => invoke("reload_tab"));
 btnReader.addEventListener("click", () => invoke("toggle_reader_mode"));
+btnShield.addEventListener("click", toggleShieldModal);
 btnProfile.addEventListener("click", toggleProfileModal);
 btnPalette.addEventListener("click", togglePalette);
 
@@ -293,6 +317,10 @@ paletteBackdrop.addEventListener("click", (e) => {
 
 profileBackdrop.addEventListener("click", (e) => {
   if (e.target === profileBackdrop) closeAllOverlays();
+});
+
+shieldBackdrop.addEventListener("click", (e) => {
+  if (e.target === shieldBackdrop) closeAllOverlays();
 });
 
 newProfileForm.addEventListener("submit", (e) => {

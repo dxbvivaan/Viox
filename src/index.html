@@ -59,6 +59,13 @@
       </form>
 
       <div class="actions-group">
+        <button id="btn-shield" class="pill-btn shield-btn" title="Built-in Ad/Tracker & Cookie Banner Blocker">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+          <span>Shield</span>
+        </button>
         <button id="btn-reader" class="pill-btn" title="Toggle Reader Mode (Cmd/Ctrl+Shift+R)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M4 6h16M4 12h16M4 18h10"/>
@@ -117,6 +124,41 @@
         />
         <button type="submit" class="pill-btn active">Add</button>
       </form>
+    </div>
+  </div>
+
+  <div id="shield-backdrop" class="palette-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="palette-modal profile-modal">
+      <div class="profile-modal-header">
+        <span>Built-in Ad/Tracker &amp; Cookie Banner Blocker</span>
+        <span class="palette-badge active-badge">Active</span>
+      </div>
+      <div class="shield-section">
+        <div class="shield-card">
+          <div class="shield-card-title">1. Ad &amp; Tracker Request Blocking</div>
+          <div class="shield-card-desc">
+            Intercepts <code>fetch()</code>, <code>XMLHttpRequest</code>, and <code>navigator.sendBeacon()</code> calls to 25+ ad &amp; analytics domains (<code>doubleclick.net</code>, <code>googlesyndication.com</code>, <code>google-analytics.com</code>, <code>googletagmanager.com</code>, <code>connect.facebook.net</code>, <code>analytics.tiktok.com</code>, <code>hotjar.com</code>, <code>clarity.ms</code>, etc.).
+          </div>
+        </div>
+        <div class="shield-card">
+          <div class="shield-card-title">2. Cookie &amp; Consent Banner Stripping</div>
+          <div class="shield-card-desc">
+            Automatically removes intrusive GDPR/cookie consent popups (OneTrust, Cookiebot, Funding Choices, Quantcast, and generic <code>cookie-banner</code> / <code>cookie-consent</code> dialogs) after page load.
+          </div>
+        </div>
+        <div class="shield-card">
+          <div class="shield-card-title">3. Scroll-Lock Recovery</div>
+          <div class="shield-card-desc">
+            Restores <code>overflow: auto</code> on <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> if a stripped consent overlay locked page scrolling.
+          </div>
+        </div>
+        <div class="shield-card">
+          <div class="shield-card-title">4. Per-Profile Storage Isolation</div>
+          <div class="shield-card-desc" id="shield-profile-info">
+            Active profile: Personal (cookies &amp; logins isolated per profile).
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

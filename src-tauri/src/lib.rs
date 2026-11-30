@@ -16,6 +16,13 @@ use tauri::{
 const CHROME_HEIGHT: f64 = 84.0;
 const DEFAULT_HOME_URL: &str = "https://www.google.com/?hl=en&gl=us";
 
+#[cfg(target_os = "macos")]
+const MODERN_USER_AGENT: &str =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+#[cfg(not(target_os = "macos"))]
+const MODERN_USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TabInfo {
@@ -208,6 +215,7 @@ fn create_tab_internal(
     let app_for_hook = app.clone();
 
     let mut builder = WebviewBuilder::new(&tab_id, WebviewUrl::External(url))
+        .user_agent(MODERN_USER_AGENT)
         .initialization_script(privacy::PRIVACY_INIT_SCRIPT)
         .on_page_load(move |_wv, payload| {
             if payload.event() == PageLoadEvent::Finished {
