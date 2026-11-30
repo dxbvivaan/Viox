@@ -114,7 +114,7 @@ fn resolve_target(raw: &str) -> Result<NavTarget, String> {
             return Ok(NavTarget::External(u));
         }
     }
-    let search = Url::parse_with_params("https://duckduckgo.com/", &[("q", trimmed)])
+    let search = Url::parse_with_params("https://www.google.com/search", &[("hl", "en"), ("q", trimmed)])
         .map_err(|e| format!("Search URL error: {e}"))?;
     Ok(NavTarget::External(search))
 }

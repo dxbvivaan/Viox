@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncWriteExt;
 
+const RELEASES_API_URL: &str = "https://api.github.com/repos/dxbvivaan/project-blaze/releases/latest";
+
 #[derive(Debug, Deserialize)]
 struct GitHubAsset {
     name: String,
@@ -68,33 +70,21 @@ fn select_platform_asset(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
 }
 
 async fn fetch_latest_release(client: &reqwest::Client) -> Result<GitHubRelease, String> {
-    let endpoints = [
-        "https://api.github.com/repos/dxbvivaan/Viox/releases/latest",
-        "https://api.github.com/repos/dxbvivaan/project-blaze/releases/latest",
-    ];
-    let mut last_err = String::new();
-    for url in endpoints {
-        match client
-            .get(url)
-            .header("User-Agent", "Viox-Browser-Updater/1.0")
-            .send()
-            .await
-        {
-            Ok(resp) if resp.status().is_success() => {
-                return resp
-                    .json::<GitHubRelease>()
-                    .await
-                    .map_err(|e| format!("Invalid release JSON: {e}"));
-            }
-            Ok(resp) => {
-                last_err = format!("HTTP {} from {url}", resp.status());
-            }
-            Err(e) => {
-                last_err = format!("Network error: {e}");
-            }
-        }
+    let resp = client
+        .get(RELEASES_API_URL)
+        .header("Accept", "application/vnd.github+json")
+        .header("User-Agent", "Viox-Updater/1.0")
+        .send()
+        .await
+        .map_err(|e| format!("Network error: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("GitHub API returned HTTP {}", resp.status()));
     }
-    Err(last_err)
+
+    resp.json::<GitHubRelease>()
+        .await
+        .map_err(|e| format!("Invalid release JSON: {e}"))
 }
 
 #[tauri::command]
@@ -116,6 +106,105 @@ pub async fn check_for_updates() -> Result<UpdateCheckResult, String> {
     })
 }
 
+#[cfg(target_os = "macos")]
+fn current_app_bundle() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    // .../Viox.app/Contents/MacOS/viox -> .../Viox.app
+    let macos_dir = exe.parent()?;
+    let contents_dir = macos_dir.parent()?;
+    let app_dir = contents_dir.parent()?;
+    if app_dir.extension().and_then(|e| e.to_str()) == Some("app") {
+        Some(app_dir.to_path_buf())
+    } else {
+        None
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn apply_macos_dmg_update(dmg_path: &PathBuf) -> Result<(), String> {
+    use std::process::Command;
+
+    let mount_dir = std::env::temp_dir().join("viox_update_mount");
+    let _ = std::fs::remove_dir_all(&mount_dir);
+    std::fs::create_dir_all(&mount_dir)
+        .map_err(|e| format!("Failed to create mount dir: {e}"))?;
+
+    let attach = Command::new("hdiutil")
+        .args(["attach", "-nobrowse", "-quiet", "-mountpoint"])
+        .arg(&mount_dir)
+        .arg(dmg_path)
+        .status()
+        .map_err(|e| format!("Failed to run hdiutil attach: {e}"))?;
+
+    if !attach.success() {
+        return Err("Failed to mount update DMG".to_string());
+    }
+
+    let result = (|| -> Result<PathBuf, String> {
+        let mut source_app: Option<PathBuf> = None;
+        for entry in std::fs::read_dir(&mount_dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("app") {
+                source_app = Some(path);
+                break;
+            }
+        }
+        let src_app = source_app.ok_or_else(|| "No .app bundle found inside DMG".to_string())?;
+        let target_app = current_app_bundle().unwrap_or_else(|| PathBuf::from("/Applications/Viox.app"));
+
+        let backup_app = target_app.with_extension("app.bak");
+        let _ = std::fs::remove_dir_all(&backup_app);
+        if target_app.exists() {
+            std::fs::rename(&target_app, &backup_app)
+                .map_err(|e| format!("Failed to backup current app: {e}"))?;
+        }
+
+        let copy_status = Command::new("ditto")
+            .arg(&src_app)
+            .arg(&target_app)
+            .status()
+            .map_err(|e| format!("Failed to copy new app bundle: {e}"))?;
+
+        if !copy_status.success() {
+            if backup_app.exists() {
+                let _ = std::fs::rename(&backup_app, &target_app);
+            }
+            return Err("Failed to install new app bundle".to_string());
+        }
+
+        let _ = std::fs::remove_dir_all(&backup_app);
+        let _ = Command::new("xattr").args(["-cr"]).arg(&target_app).status();
+        Ok(target_app)
+    })();
+
+    let _ = Command::new("hdiutil")
+        .args(["detach", "-quiet"])
+        .arg(&mount_dir)
+        .status();
+    let _ = std::fs::remove_dir_all(&mount_dir);
+
+    let installed_app = result?;
+    let _ = Command::new("open").args(["-n"]).arg(&installed_app).spawn();
+    std::process::exit(0);
+}
+
+#[cfg(target_os = "windows")]
+fn apply_windows_exe_update(installer_path: &PathBuf) -> Result<(), String> {
+    use std::process::Command;
+    let exe = std::env::current_exe().map_err(|e| format!("Failed to locate exe: {e}"))?;
+    let script = format!(
+        "timeout /t 1 /nobreak >nul & \"{}\" /S & start \"\" \"{}\"",
+        installer_path.display(),
+        exe.display()
+    );
+    Command::new("cmd")
+        .args(["/C", &script])
+        .spawn()
+        .map_err(|e| format!("Failed to launch updater: {e}"))?;
+    std::process::exit(0);
+}
+
 #[tauri::command]
 pub async fn download_and_apply_update(
     app: AppHandle,
@@ -125,7 +214,7 @@ pub async fn download_and_apply_update(
     let client = reqwest::Client::new();
     let mut resp = client
         .get(&download_url)
-        .header("User-Agent", "Viox-Browser-Updater/1.0")
+        .header("User-Agent", "Viox-Updater/1.0")
         .send()
         .await
         .map_err(|e| format!("Download failed: {e}"))?;
@@ -167,24 +256,25 @@ pub async fn download_and_apply_update(
     file.flush()
         .await
         .map_err(|e| format!("Flush failed: {e}"))?;
+    drop(file);
 
     let _ = app.emit_to(
         "chrome",
         "update-progress",
         UpdateProgress {
             percent: 100,
-            status: "Applying update...".to_string(),
+            status: "Installing update and restarting...".to_string(),
         },
     );
 
     #[cfg(target_os = "macos")]
     {
-        let _ = std::process::Command::new("open").arg(&dest).spawn();
+        apply_macos_dmg_update(&dest)?;
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = std::process::Command::new(&dest).spawn();
+        apply_windows_exe_update(&dest)?;
     }
 
-    app.restart();
+    Ok(())
 }
