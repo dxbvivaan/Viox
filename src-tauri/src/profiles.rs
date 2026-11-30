@@ -28,19 +28,19 @@ impl Default for ProfileStore {
                     id: "personal".to_string(),
                     name: "Personal".to_string(),
                     ephemeral: false,
-                    color: "#ff9f43".to_string(),
+                    color: "#d97736".to_string(),
                 },
                 Profile {
                     id: "work".to_string(),
                     name: "Work".to_string(),
                     ephemeral: false,
-                    color: "#7c5cff".to_string(),
+                    color: "#a39e93".to_string(),
                 },
                 Profile {
                     id: "ephemeral".to_string(),
                     name: "Ephemeral".to_string(),
                     ephemeral: true,
-                    color: "#2ed573".to_string(),
+                    color: "#6e7178".to_string(),
                 },
             ],
         }

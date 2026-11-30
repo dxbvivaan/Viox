@@ -4,19 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Project Blaze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header id="chrome">
     <div class="tab-strip">
       <div class="brand" title="Project Blaze">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ff9f43"/>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
         </svg>
       </div>
       <div id="tabs" class="tabs-list" role="tablist"></div>
       <button id="btn-new-tab" class="icon-btn new-tab-btn" title="New Tab (Cmd/Ctrl+T)" aria-label="New Tab">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
           <path d="M12 5v14M5 12h14"/>
         </svg>
       </button>
@@ -25,17 +28,17 @@
     <div class="toolbar">
       <div class="nav-group">
         <button id="btn-back" class="icon-btn" title="Back" aria-label="Back">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 18l-6-6 6-6"/>
           </svg>
         </button>
         <button id="btn-forward" class="icon-btn" title="Forward" aria-label="Forward">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18l6-6-6-6"/>
           </svg>
         </button>
         <button id="btn-reload" class="icon-btn" title="Reload (Cmd/Ctrl+R)" aria-label="Reload">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <path d="M21 3v6h-6"/>
           </svg>
@@ -48,39 +51,39 @@
           type="text"
           spellcheck="false"
           autocomplete="off"
-          placeholder="Search Google or enter URL..."
+          placeholder="Search Google or enter an address"
           aria-label="Address and search bar"
         />
-        <button id="btn-bookmark" type="button" class="inline-btn" title="Bookmark this page" aria-label="Bookmark">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <button id="btn-bookmark" type="button" class="inline-btn" title="Save bookmark" aria-label="Save bookmark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
           </svg>
         </button>
       </form>
 
       <div class="actions-group">
-        <button id="btn-shield" class="pill-btn shield-btn" title="Built-in Ad/Tracker & Cookie Banner Blocker">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-shield" class="tool-btn" title="Tracker and cookie banner blocker">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="M9 12l2 2 4-4"/>
           </svg>
-          <span>Shield</span>
+          <span>Blocker</span>
         </button>
-        <button id="btn-reader" class="pill-btn" title="Toggle Reader Mode (Cmd/Ctrl+Shift+R)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <button id="btn-reader" class="tool-btn" title="Reader Mode (Cmd/Ctrl+Shift+R)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <path d="M4 6h16M4 12h16M4 18h10"/>
           </svg>
           <span>Reader</span>
         </button>
-        <button id="btn-profile" class="pill-btn profile-btn" title="Switch Profile (Personal, Work, Ephemeral)">
+        <button id="btn-profile" class="tool-btn profile-btn" title="Switch profile">
           <span id="profile-dot" class="profile-dot"></span>
           <span id="profile-label">Personal</span>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9l6 6 6-6"/>
           </svg>
         </button>
         <button id="btn-palette" class="icon-btn" title="Command Palette (Cmd/Ctrl+K)" aria-label="Command Palette">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/>
             <path d="M21 21l-4.35-4.35"/>
           </svg>
@@ -89,74 +92,66 @@
     </div>
   </header>
 
-  <div id="palette-backdrop" class="palette-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="palette-modal">
+  <div id="palette-backdrop" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="overlay-panel">
       <input
         id="palette-input"
         type="text"
         spellcheck="false"
         autocomplete="off"
-        placeholder="Jump to open tab, bookmark, or search Google..."
+        placeholder="Filter tabs, bookmarks, or search Google..."
       />
-      <div id="palette-results" class="palette-results"></div>
-      <div class="palette-hint">
-        <span><kbd>↑↓</kbd> Navigate</span>
+      <div id="palette-results" class="overlay-list"></div>
+      <div class="overlay-footer">
+        <span><kbd>↑↓</kbd> Select</span>
         <span><kbd>Enter</kbd> Open</span>
         <span><kbd>Esc</kbd> Close</span>
       </div>
     </div>
   </div>
 
-  <div id="profile-backdrop" class="palette-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="palette-modal profile-modal">
-      <div class="profile-modal-header">
-        <span>Switch Profile</span>
-        <span class="profile-modal-sub">Opens new tab in selected profile</span>
+  <div id="profile-backdrop" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="overlay-panel overlay-panel-narrow">
+      <div class="overlay-header">
+        <h2>Profiles</h2>
+        <span class="overlay-subtitle">Opens a new tab in the chosen session</span>
       </div>
-      <div id="profile-list" class="palette-results"></div>
+      <div id="profile-list" class="overlay-list"></div>
       <form id="new-profile-form" class="new-profile-form">
         <input
           id="new-profile-input"
           type="text"
           spellcheck="false"
           autocomplete="off"
-          placeholder="Create new persistent profile (e.g. School)..."
+          placeholder="New profile name"
         />
-        <button type="submit" class="pill-btn active">Add</button>
+        <button type="submit" class="primary-btn">Create</button>
       </form>
     </div>
   </div>
 
-  <div id="shield-backdrop" class="palette-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="palette-modal profile-modal">
-      <div class="profile-modal-header">
-        <span>Built-in Ad/Tracker &amp; Cookie Banner Blocker</span>
-        <span class="palette-badge active-badge">Active</span>
+  <div id="shield-backdrop" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="overlay-panel overlay-panel-narrow">
+      <div class="overlay-header">
+        <h2>Content Blocker</h2>
+        <span class="overlay-subtitle">Active on all tabs</span>
       </div>
-      <div class="shield-section">
-        <div class="shield-card">
-          <div class="shield-card-title">1. Ad &amp; Tracker Request Blocking</div>
-          <div class="shield-card-desc">
-            Intercepts <code>fetch()</code>, <code>XMLHttpRequest</code>, and <code>navigator.sendBeacon()</code> calls to 25+ ad &amp; analytics domains (<code>doubleclick.net</code>, <code>googlesyndication.com</code>, <code>google-analytics.com</code>, <code>googletagmanager.com</code>, <code>connect.facebook.net</code>, <code>analytics.tiktok.com</code>, <code>hotjar.com</code>, <code>clarity.ms</code>, etc.).
-          </div>
+      <div class="editorial-list">
+        <div class="editorial-row">
+          <h3>Tracker &amp; Ad Requests</h3>
+          <p>Intercepts <code>fetch</code>, <code>XMLHttpRequest</code>, and <code>sendBeacon</code> calls to 25+ analytics and ad hosts including DoubleClick, Google Analytics, Tag Manager, Meta Pixel, TikTok, Hotjar, and Clarity.</p>
         </div>
-        <div class="shield-card">
-          <div class="shield-card-title">2. Cookie &amp; Consent Banner Stripping</div>
-          <div class="shield-card-desc">
-            Automatically removes intrusive GDPR/cookie consent popups (OneTrust, Cookiebot, Funding Choices, Quantcast, and generic <code>cookie-banner</code> / <code>cookie-consent</code> dialogs) after page load.
-          </div>
+        <div class="editorial-row">
+          <h3>Cookie Consent Overlays</h3>
+          <p>Removes common GDPR and cookie banners (OneTrust, Cookiebot, Funding Choices, Quantcast, and generic consent dialogs) after page load.</p>
         </div>
-        <div class="shield-card">
-          <div class="shield-card-title">3. Scroll-Lock Recovery</div>
-          <div class="shield-card-desc">
-            Restores <code>overflow: auto</code> on <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> if a stripped consent overlay locked page scrolling.
-          </div>
+        <div class="editorial-row">
+          <h3>Scroll Restoration</h3>
+          <p>Resets locked <code>overflow: hidden</code> styles on the document root when a removed overlay blocks page scrolling.</p>
         </div>
-        <div class="shield-card">
-          <div class="shield-card-title">4. Per-Profile Storage Isolation</div>
-          <div class="shield-card-desc" id="shield-profile-info">
-            Active profile: Personal (cookies &amp; logins isolated per profile).
-          </div>
+        <div class="editorial-row">
+          <h3>Session Isolation</h3>
+          <p id="shield-profile-info">Personal profile — cookies and site data are stored separately from other profiles.</p>
         </div>
       </div>
     </div>

@@ -148,58 +148,58 @@ pub const READER_MODE_SCRIPT: &str = r##"
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 48px 24px 80px;
-      background: #14161a;
-      color: #e4e6eb;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif;
-      font-size: 18px;
-      line-height: 1.72;
+      padding: 56px 24px 88px;
+      background: #0f1012;
+      color: #eceae4;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 17.5px;
+      line-height: 1.74;
     }
     .blaze-reader-wrap {
-      max-width: 720px;
+      max-width: 680px;
       margin: 0 auto;
     }
     .blaze-reader-badge {
       display: inline-block;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
+      font-weight: 500;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #ff9f43;
-      background: rgba(255, 159, 67, 0.12);
-      border: 1px solid rgba(255, 159, 67, 0.28);
-      padding: 3px 9px;
-      border-radius: 999px;
-      margin-bottom: 16px;
+      color: #949188;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #27292e;
+      margin-bottom: 18px;
     }
     h1, h2, h3, h4 {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #ffffff;
-      line-height: 1.3;
+      font-family: "Newsreader", Georgia, "Times New Roman", serif;
+      color: #eceae4;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
       margin-top: 1.6em;
     }
     h1.blaze-reader-title {
       margin-top: 0;
-      font-size: 2rem;
-      margin-bottom: 1.2em;
+      font-size: 2.25rem;
+      font-weight: 500;
+      margin-bottom: 1.1em;
     }
-    a { color: #ff9f43; text-decoration: none; }
+    a { color: #d97736; text-decoration: none; }
     a:hover { text-decoration: underline; }
-    img, video { max-width: 100%; height: auto; border-radius: 8px; margin: 16px 0; }
+    img, video { max-width: 100%; height: auto; border-radius: 4px; margin: 18px 0; }
     pre, code {
-      background: #1e2128;
-      border-radius: 6px;
+      background: #16171a;
+      border: 1px solid #27292e;
+      border-radius: 4px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.88em;
+      font-size: 0.86em;
     }
     pre { padding: 14px; overflow-x: auto; }
     code { padding: 2px 5px; }
     blockquote {
-      border-left: 3px solid #ff9f43;
-      margin: 1.2em 0;
-      padding: 4px 16px;
-      color: #b0b5c0;
+      border-left: 2px solid #d97736;
+      margin: 1.4em 0;
+      padding: 2px 16px;
+      color: #949188;
     }
   `;
   document.head.appendChild(style);

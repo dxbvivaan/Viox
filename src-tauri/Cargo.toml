@@ -1,6 +1,6 @@
 [package]
 name = "project-blaze"
-version = "1.0.3"
+version = "1.0.4"
 description = "Ultra-lightweight, blazingly fast desktop web browser built with Rust and Tauri v2"
 authors = ["Project Blaze Contributors"]
 edition = "2021"

@@ -199,8 +199,8 @@ function renderProfiles() {
 
     const badge = document.createElement("span");
     const isCurrent = prof.id === state.activeProfileId;
-    badge.className = "palette-badge" + (isCurrent ? " active-badge" : "");
-    badge.textContent = isCurrent ? "Active" : prof.ephemeral ? "Private" : "Saved";
+    badge.className = "palette-meta" + (isCurrent ? " is-active" : "");
+    badge.textContent = isCurrent ? "Active" : prof.ephemeral ? "Incognito" : "Saved";
 
     row.appendChild(left);
     row.appendChild(badge);
@@ -274,7 +274,7 @@ function renderPalette() {
     left.appendChild(sub);
 
     const badge = document.createElement("span");
-    badge.className = "palette-badge";
+    badge.className = "palette-meta";
     badge.textContent = item.type;
 
     row.appendChild(left);

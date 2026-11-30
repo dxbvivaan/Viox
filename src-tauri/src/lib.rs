@@ -467,7 +467,7 @@ fn create_profile(app: AppHandle, window: Window, name: String) -> Result<String
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
-    let palette = ["#38bdf8", "#f472b6", "#fb7185", "#a78bfa", "#34d399"];
+    let palette = ["#c87d55", "#8c968e", "#9a8f7d", "#7b8491", "#b56e52"];
 
     let new_id = {
         let state = app.state::<AppState>();
