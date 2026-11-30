@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Project Blaze",
-  "version": "1.0.4",
-  "identifier": "com.projectblaze.browser",
+  "productName": "Viox",
+  "version": "1.0.0",
+  "identifier": "com.viox.browser",
   "build": {
     "frontendDist": "../src"
   },

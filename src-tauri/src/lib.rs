@@ -1,6 +1,7 @@
 mod bookmarks;
 mod privacy;
 mod profiles;
+mod updater;
 
 use bookmarks::{load_bookmarks, save_bookmarks, Bookmark};
 use profiles::{load_profiles, profile_data_dir, save_profiles, Profile, ProfileStore};
@@ -14,7 +15,7 @@ use tauri::{
 };
 
 const CHROME_HEIGHT: f64 = 84.0;
-const DEFAULT_HOME_URL: &str = "https://www.google.com/?hl=en&gl=us";
+const NEWTAB_DISPLAY_URL: &str = "viox://newtab";
 
 #[cfg(target_os = "macos")]
 const MODERN_USER_AGENT: &str =
@@ -22,6 +23,11 @@ const MODERN_USER_AGENT: &str =
 #[cfg(not(target_os = "macos"))]
 const MODERN_USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+
+enum NavTarget {
+    NewTab,
+    External(Url),
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,13 +92,17 @@ fn active_profile_from_store(store: &ProfileStore) -> Profile {
         .unwrap_or_else(|| ProfileStore::default().profiles[0].clone())
 }
 
-fn normalize_url(raw: &str) -> Result<Url, String> {
+fn resolve_target(raw: &str) -> Result<NavTarget, String> {
     let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Url::parse(DEFAULT_HOME_URL).map_err(|e| e.to_string());
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("viox://newtab")
+        || trimmed.eq_ignore_ascii_case("viox.search")
+    {
+        return Ok(NavTarget::NewTab);
     }
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-        return Url::parse(trimmed).map_err(|e| format!("Invalid URL: {e}"));
+        let u = Url::parse(trimmed).map_err(|e| format!("Invalid URL: {e}"))?;
+        return Ok(NavTarget::External(u));
     }
     if !trimmed.contains(' ') && (trimmed.contains('.') || trimmed.starts_with("localhost")) {
         let scheme = if trimmed.starts_with("localhost") || trimmed.starts_with("127.0.0.1") {
@@ -101,18 +111,35 @@ fn normalize_url(raw: &str) -> Result<Url, String> {
             "https://"
         };
         if let Ok(u) = Url::parse(&format!("{scheme}{trimmed}")) {
-            return Ok(u);
+            return Ok(NavTarget::External(u));
         }
     }
-    Url::parse_with_params("https://www.google.com/search", &[("hl", "en"), ("q", trimmed)])
-        .map_err(|e| format!("Search URL error: {e}"))
+    let search = Url::parse_with_params("https://duckduckgo.com/", &[("q", trimmed)])
+        .map_err(|e| format!("Search URL error: {e}"))?;
+    Ok(NavTarget::External(search))
+}
+
+fn is_internal_newtab(url: &Url) -> bool {
+    (url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost"))
+        && url.path().ends_with("newtab.html")
 }
 
 fn title_from_url(url: &Url) -> String {
+    if is_internal_newtab(url) {
+        return "Viox".to_string();
+    }
     url.host_str()
         .map(|h| h.strip_prefix("www.").unwrap_or(h).to_string())
         .filter(|h| !h.is_empty())
-        .unwrap_or_else(|| "New Tab".to_string())
+        .unwrap_or_else(|| "Viox".to_string())
+}
+
+fn display_url(url: &Url) -> String {
+    if is_internal_newtab(url) {
+        NEWTAB_DISPLAY_URL.to_string()
+    } else {
+        url.to_string()
+    }
 }
 
 fn window_logical_size(window: &Window) -> LogicalSize<f64> {
@@ -177,8 +204,19 @@ fn create_tab_internal(
     window: &Window,
     raw_url: Option<String>,
 ) -> Result<String, String> {
-    let url = normalize_url(raw_url.as_deref().unwrap_or(DEFAULT_HOME_URL))?;
-    let initial_title = title_from_url(&url);
+    let target = resolve_target(raw_url.as_deref().unwrap_or(NEWTAB_DISPLAY_URL))?;
+    let (wv_url, initial_url, initial_title) = match target {
+        NavTarget::NewTab => (
+            WebviewUrl::App("newtab.html".into()),
+            NEWTAB_DISPLAY_URL.to_string(),
+            "Viox".to_string(),
+        ),
+        NavTarget::External(u) => (
+            WebviewUrl::External(u.clone()),
+            u.to_string(),
+            title_from_url(&u),
+        ),
+    };
 
     let (tab_id, prev_active, profile) = {
         let state = app.state::<AppState>();
@@ -191,7 +229,7 @@ fn create_tab_internal(
         guard.tabs.push(TabInfo {
             id: id.clone(),
             title: initial_title,
-            url: url.to_string(),
+            url: initial_url,
             reader_mode: false,
             profile_id: profile.id.clone(),
             profile_name: profile.name.clone(),
@@ -214,17 +252,18 @@ fn create_tab_internal(
     let tab_id_for_hook = tab_id.clone();
     let app_for_hook = app.clone();
 
-    let mut builder = WebviewBuilder::new(&tab_id, WebviewUrl::External(url))
+    let mut builder = WebviewBuilder::new(&tab_id, wv_url)
         .user_agent(MODERN_USER_AGENT)
         .initialization_script(privacy::PRIVACY_INIT_SCRIPT)
         .on_page_load(move |_wv, payload| {
             if payload.event() == PageLoadEvent::Finished {
                 let loaded_url = payload.url().clone();
                 let new_title = title_from_url(&loaded_url);
+                let shown_url = display_url(&loaded_url);
                 let state = app_for_hook.state::<AppState>();
                 if let Ok(mut guard) = state.0.lock() {
                     if let Some(tab) = guard.tabs.iter_mut().find(|t| t.id == tab_id_for_hook) {
-                        tab.url = loaded_url.to_string();
+                        tab.url = shown_url;
                         tab.title = new_title;
                         tab.reader_mode = false;
                     }
@@ -360,7 +399,25 @@ fn close_tab(app: AppHandle, window: Window, tab_id: String) -> Result<(), Strin
 
 #[tauri::command]
 fn navigate(app: AppHandle, window: Window, input: String) -> Result<(), String> {
-    let url = normalize_url(&input)?;
+    let target = resolve_target(&input)?;
+    let (url_to_load, shown_url, shown_title) = match target {
+        NavTarget::NewTab => {
+            // Re-open internal newtab via a clean tab replacement
+            let active_id = app
+                .state::<AppState>()
+                .0
+                .lock()
+                .ok()
+                .and_then(|g| g.active_tab_id.clone());
+            create_tab_internal(&app, &window, None)?;
+            if let Some(old_id) = active_id {
+                let _ = close_tab_internal(&app, &window, &old_id);
+            }
+            return Ok(());
+        }
+        NavTarget::External(u) => (u.clone(), u.to_string(), title_from_url(&u)),
+    };
+
     let active_id = {
         let state = app.state::<AppState>();
         let mut guard = state.0.lock().map_err(|_| "State lock failed".to_string())?;
@@ -368,8 +425,8 @@ fn navigate(app: AppHandle, window: Window, input: String) -> Result<(), String>
         let id = guard.active_tab_id.clone();
         if let Some(ref active) = id {
             if let Some(tab) = guard.tabs.iter_mut().find(|t| &t.id == active) {
-                tab.url = url.to_string();
-                tab.title = title_from_url(&url);
+                tab.url = shown_url;
+                tab.title = shown_title;
                 tab.reader_mode = false;
             }
         }
@@ -378,7 +435,7 @@ fn navigate(app: AppHandle, window: Window, input: String) -> Result<(), String>
 
     if let Some(id) = active_id {
         if let Some(wv) = app.get_webview(&id) {
-            wv.navigate(url)
+            wv.navigate(url_to_load)
                 .map_err(|e| format!("Navigation failed: {e}"))?;
             let _ = wv.set_focus();
         }
@@ -516,6 +573,34 @@ fn set_palette_open(app: AppHandle, window: Window, open: bool) {
 }
 
 #[tauri::command]
+fn open_palette(app: AppHandle, window: Window) {
+    {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock().expect("browser state lock");
+        guard.overlay_open = true;
+    }
+    sync_layout(&app, &window);
+    if let Some(chrome) = app.get_webview("chrome") {
+        let _ = chrome.set_focus();
+    }
+    let _ = app.emit_to("chrome", "shortcut-action", "toggle-palette");
+}
+
+#[tauri::command]
+fn open_settings(app: AppHandle, window: Window) {
+    {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock().expect("browser state lock");
+        guard.overlay_open = true;
+    }
+    sync_layout(&app, &window);
+    if let Some(chrome) = app.get_webview("chrome") {
+        let _ = chrome.set_focus();
+    }
+    let _ = app.emit_to("chrome", "shortcut-action", "open-settings");
+}
+
+#[tauri::command]
 fn toggle_bookmark(app: AppHandle, url: String, title: String) -> Result<Vec<Bookmark>, String> {
     let mut list = load_bookmarks(&app);
     if let Some(pos) = list.iter().position(|b| b.url == url) {
@@ -536,7 +621,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let cmd_palette = MenuItem::with_id(
         app,
         "command-palette",
-        "Command Palette",
+        "Quick Jump",
         true,
         Some("CmdOrCtrl+K"),
     )?;
@@ -577,7 +662,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     {
         let app_menu = Submenu::with_items(
             app,
-            "Project Blaze",
+            "Viox",
             true,
             &[
                 &PredefinedMenuItem::about(app, None, None)?,
@@ -611,14 +696,18 @@ pub fn run() {
             switch_profile,
             create_profile,
             set_palette_open,
+            open_palette,
+            open_settings,
             toggle_bookmark,
+            updater::check_for_updates,
+            updater::download_and_apply_update,
         ])
         .setup(|app| {
             let menu = build_menu(app.handle())?;
             app.set_menu(menu)?;
 
             let window = WindowBuilder::new(app, "main")
-                .title("Project Blaze")
+                .title("Viox")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(640.0, 420.0)
                 .build()?;
@@ -708,5 +797,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Project Blaze");
+        .expect("error while running Viox");
 }

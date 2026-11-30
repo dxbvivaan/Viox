@@ -1,4 +1,4 @@
-name: Release Project Blaze
+name: Release Viox
 
 on:
   push:
@@ -34,12 +34,12 @@ jobs:
         run: |
           mkdir -p dist
           DMG_PATH=$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name "*.dmg" | head -n 1)
-          cp "$DMG_PATH" dist/Project-Blaze-macOS.dmg
+          cp "$DMG_PATH" dist/Viox-macOS.dmg
 
       - name: Upload macOS Release Asset
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Project-Blaze-macOS.dmg
+          files: dist/Viox-macOS.dmg
 
   build-windows:
     strategy:
@@ -76,9 +76,9 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $base = "src-tauri/target/${{ matrix.target }}/release"
           $nsis = Get-ChildItem "$base/bundle/nsis/*.exe" | Select-Object -First 1
-          if ($nsis) { Copy-Item $nsis.FullName "dist/Project-Blaze-win-${{ matrix.arch }}.exe" }
+          if ($nsis) { Copy-Item $nsis.FullName "dist/Viox-win-${{ matrix.arch }}.exe" }
 
       - name: Upload Windows Release Assets
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Project-Blaze-win-${{ matrix.arch }}.exe
+          files: dist/Viox-win-${{ matrix.arch }}.exe

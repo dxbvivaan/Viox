@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Project Blaze</title>
+  <title>Viox</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header id="chrome">
     <div class="tab-strip">
-      <div class="brand" title="Project Blaze">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+      <div class="brand" title="Viox">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+          <path d="M4 5l8 14M20 5l-8 14"/>
         </svg>
       </div>
       <div id="tabs" class="tabs-list" role="tablist"></div>
@@ -51,7 +51,7 @@
           type="text"
           spellcheck="false"
           autocomplete="off"
-          placeholder="Search Google or enter an address"
+          placeholder="Search with Viox or enter an address"
           aria-label="Address and search bar"
         />
         <button id="btn-bookmark" type="button" class="inline-btn" title="Save bookmark" aria-label="Save bookmark">
@@ -82,10 +82,16 @@
             <path d="M6 9l6 6 6-6"/>
           </svg>
         </button>
-        <button id="btn-palette" class="icon-btn" title="Command Palette (Cmd/Ctrl+K)" aria-label="Command Palette">
+        <button id="btn-palette" class="icon-btn" title="Quick Jump (Cmd/Ctrl+K)" aria-label="Quick Jump">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/>
             <path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
         </button>
       </div>
@@ -99,7 +105,7 @@
         type="text"
         spellcheck="false"
         autocomplete="off"
-        placeholder="Filter tabs, bookmarks, or search Google..."
+        placeholder="Filter tabs, bookmarks, or search with Viox..."
       />
       <div id="palette-results" class="overlay-list"></div>
       <div class="overlay-footer">
@@ -139,7 +145,7 @@
       <div class="editorial-list">
         <div class="editorial-row">
           <h3>Tracker &amp; Ad Requests</h3>
-          <p>Intercepts <code>fetch</code>, <code>XMLHttpRequest</code>, and <code>sendBeacon</code> calls to 25+ analytics and ad hosts including DoubleClick, Google Analytics, Tag Manager, Meta Pixel, TikTok, Hotjar, and Clarity.</p>
+          <p>Intercepts <code>fetch</code>, <code>XMLHttpRequest</code>, and <code>sendBeacon</code> calls to 25+ analytics and ad hosts.</p>
         </div>
         <div class="editorial-row">
           <h3>Cookie Consent Overlays</h3>
@@ -152,6 +158,44 @@
         <div class="editorial-row">
           <h3>Session Isolation</h3>
           <p id="shield-profile-info">Personal profile — cookies and site data are stored separately from other profiles.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-backdrop" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="overlay-panel settings-panel">
+      <div class="overlay-header">
+        <h2>Settings</h2>
+        <button id="btn-close-settings" class="icon-btn" aria-label="Close Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="editorial-list">
+        <div class="editorial-row">
+          <h3>About &amp; Updates</h3>
+          <div class="settings-version-row">
+            <div>
+              <div class="settings-version-title" id="settings-version-label">Viox v1.0.0</div>
+              <div class="settings-status" id="update-status">Ready to check for updates.</div>
+            </div>
+            <button id="btn-check-updates" type="button" class="tool-btn">Check for Updates</button>
+          </div>
+          <div id="update-notes-wrap" class="update-notes-wrap hidden">
+            <div class="update-notes-header" id="update-notes-title">Release Notes</div>
+            <pre id="update-notes-body" class="update-notes-body"></pre>
+          </div>
+          <div id="update-progress-wrap" class="update-progress-wrap hidden">
+            <div class="update-progress-bar-bg">
+              <div id="update-progress-bar" class="update-progress-bar"></div>
+            </div>
+            <div id="update-progress-text" class="update-progress-text">0%</div>
+          </div>
+          <div id="update-action-row" class="update-action-row hidden">
+            <button id="btn-install-update" type="button" class="primary-btn">Download &amp; Install Update</button>
+          </div>
         </div>
       </div>
     </div>

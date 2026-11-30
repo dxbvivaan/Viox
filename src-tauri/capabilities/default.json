@@ -1,9 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capabilities for Project Blaze chrome webview",
+  "description": "Default capabilities for Viox chrome and newtab webviews",
   "windows": ["main"],
-  "webviews": ["chrome"],
+  "webviews": ["chrome", "tab-*"],
   "permissions": [
     "core:default",
     "core:event:default",

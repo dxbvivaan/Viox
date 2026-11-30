@@ -15,6 +15,7 @@ const profileDot = document.getElementById("profile-dot");
 const profileLabel = document.getElementById("profile-label");
 const btnBookmark = document.getElementById("btn-bookmark");
 const btnPalette = document.getElementById("btn-palette");
+const btnSettings = document.getElementById("btn-settings");
 
 const paletteBackdrop = document.getElementById("palette-backdrop");
 const paletteInput = document.getElementById("palette-input");
@@ -27,6 +28,23 @@ const newProfileInput = document.getElementById("new-profile-input");
 
 const shieldBackdrop = document.getElementById("shield-backdrop");
 const shieldProfileInfo = document.getElementById("shield-profile-info");
+
+const settingsBackdrop = document.getElementById("settings-backdrop");
+const btnCloseSettings = document.getElementById("btn-close-settings");
+const settingsVersionLabel = document.getElementById("settings-version-label");
+const updateStatus = document.getElementById("update-status");
+const btnCheckUpdates = document.getElementById("btn-check-updates");
+const updateNotesWrap = document.getElementById("update-notes-wrap");
+const updateNotesTitle = document.getElementById("update-notes-title");
+const updateNotesBody = document.getElementById("update-notes-body");
+const updateProgressWrap = document.getElementById("update-progress-wrap");
+const updateProgressBar = document.getElementById("update-progress-bar");
+const updateProgressText = document.getElementById("update-progress-text");
+const updateActionRow = document.getElementById("update-action-row");
+const btnInstallUpdate = document.getElementById("btn-install-update");
+
+let pendingDownloadUrl = null;
+let pendingAssetName = null;
 
 let state = {
   tabs: [],
@@ -102,10 +120,12 @@ function closeAllOverlays() {
   const wasOpen =
     !paletteBackdrop.classList.contains("hidden") ||
     !profileBackdrop.classList.contains("hidden") ||
-    !shieldBackdrop.classList.contains("hidden");
+    !shieldBackdrop.classList.contains("hidden") ||
+    !settingsBackdrop.classList.contains("hidden");
   paletteBackdrop.classList.add("hidden");
   profileBackdrop.classList.add("hidden");
   shieldBackdrop.classList.add("hidden");
+  settingsBackdrop.classList.add("hidden");
   if (wasOpen) {
     invoke("set_palette_open", { open: false });
   }
@@ -151,10 +171,27 @@ function toggleProfileModal() {
   }
 }
 
+function openSettingsModal() {
+  paletteBackdrop.classList.add("hidden");
+  profileBackdrop.classList.add("hidden");
+  shieldBackdrop.classList.add("hidden");
+  settingsBackdrop.classList.remove("hidden");
+  invoke("set_palette_open", { open: true });
+}
+
+function toggleSettingsModal() {
+  if (settingsBackdrop.classList.contains("hidden")) {
+    openSettingsModal();
+  } else {
+    closeAllOverlays();
+  }
+}
+
 function toggleShieldModal() {
   if (shieldBackdrop.classList.contains("hidden")) {
     paletteBackdrop.classList.add("hidden");
     profileBackdrop.classList.add("hidden");
+    settingsBackdrop.classList.add("hidden");
     const prof = getActiveProfile();
     shieldProfileInfo.textContent = prof.ephemeral
       ? `Active profile: ${prof.name} (Incognito — no cookies, cache, or history saved).`
@@ -244,7 +281,7 @@ function renderPalette() {
 
   if (q) {
     paletteItems.push({
-      type: "google",
+      type: "viox",
       label: `Search or open "${paletteInput.value.trim()}"`,
       sub: "Open in current tab",
       action: () => invoke("navigate", { input: paletteInput.value.trim() }),
@@ -304,6 +341,8 @@ btnReader.addEventListener("click", () => invoke("toggle_reader_mode"));
 btnShield.addEventListener("click", toggleShieldModal);
 btnProfile.addEventListener("click", toggleProfileModal);
 btnPalette.addEventListener("click", togglePalette);
+btnSettings.addEventListener("click", toggleSettingsModal);
+btnCloseSettings.addEventListener("click", closeAllOverlays);
 
 btnBookmark.addEventListener("click", () => {
   const active = getActiveTab();
@@ -321,6 +360,62 @@ profileBackdrop.addEventListener("click", (e) => {
 
 shieldBackdrop.addEventListener("click", (e) => {
   if (e.target === shieldBackdrop) closeAllOverlays();
+});
+
+settingsBackdrop.addEventListener("click", (e) => {
+  if (e.target === settingsBackdrop) closeAllOverlays();
+});
+
+btnCheckUpdates.addEventListener("click", async () => {
+  btnCheckUpdates.disabled = true;
+  updateStatus.textContent = "Checking GitHub releases...";
+  updateNotesWrap.classList.add("hidden");
+  updateActionRow.classList.add("hidden");
+  updateProgressWrap.classList.add("hidden");
+  pendingDownloadUrl = null;
+  pendingAssetName = null;
+  try {
+    const res = await invoke("check_for_updates");
+    settingsVersionLabel.textContent = `Viox v${res.currentVersion}`;
+    if (res.releaseNotes) {
+      updateNotesTitle.textContent = `Release ${res.latestVersion}`;
+      updateNotesBody.textContent = res.releaseNotes;
+      updateNotesWrap.classList.remove("hidden");
+    }
+    if (res.updateAvailable && res.downloadUrl) {
+      pendingDownloadUrl = res.downloadUrl;
+      pendingAssetName = res.assetName;
+      updateStatus.textContent = `Update available: ${res.latestVersion}`;
+      updateActionRow.classList.remove("hidden");
+    } else if (res.updateAvailable) {
+      updateStatus.textContent = `Update ${res.latestVersion} available (no matching platform asset found).`;
+    } else {
+      updateStatus.textContent = `You are on the latest version (Viox v${res.currentVersion}).`;
+    }
+  } catch (err) {
+    updateStatus.textContent = `Update check failed: ${err}`;
+  } finally {
+    btnCheckUpdates.disabled = false;
+  }
+});
+
+btnInstallUpdate.addEventListener("click", async () => {
+  if (!pendingDownloadUrl) return;
+  btnInstallUpdate.disabled = true;
+  updateProgressWrap.classList.remove("hidden");
+  updateProgressBar.style.width = "0%";
+  updateProgressText.textContent = "0%";
+  updateStatus.textContent = `Downloading ${pendingAssetName || "update"}...`;
+  try {
+    await invoke("download_and_apply_update", {
+      downloadUrl: pendingDownloadUrl,
+      assetName: pendingAssetName || "viox-update",
+    });
+    updateStatus.textContent = "Update downloaded and launched. Restarting Viox...";
+  } catch (err) {
+    updateStatus.textContent = `Update failed: ${err}`;
+    btnInstallUpdate.disabled = false;
+  }
 });
 
 newProfileForm.addEventListener("submit", (e) => {
@@ -388,6 +483,17 @@ listen("shortcut-action", (event) => {
     focusUrlBar();
   } else if (event.payload === "toggle-palette") {
     togglePalette();
+  } else if (event.payload === "open-settings") {
+    openSettingsModal();
+  }
+});
+
+listen("update-progress", (event) => {
+  const { percent, status } = event.payload;
+  updateProgressBar.style.width = `${percent}%`;
+  updateProgressText.textContent = `${percent}%`;
+  if (status) {
+    updateStatus.textContent = status;
   }
 });
 
