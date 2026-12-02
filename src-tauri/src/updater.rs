@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncWriteExt;
 
-const RELEASES_API_URL: &str = "https://api.github.com/repos/dxbvivaan/project-blaze/releases/latest";
+const RELEASES_API_URL: &str = "https://api.github.com/repos/dxbvivaan/Viox/releases/latest";
 
 #[derive(Debug, Deserialize)]
 struct GitHubAsset {
