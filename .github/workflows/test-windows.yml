@@ -34,11 +34,14 @@ jobs:
           Write-Host "Installer exit code: $($proc.ExitCode)"
           if ($proc.ExitCode -ne 0) { throw "Installer failed with $($proc.ExitCode)" }
 
-          $installed = Get-ChildItem -Path "$env:LOCALAPPDATA\Viox" -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          $installed = Get-ChildItem -Path "$env:LOCALAPPDATA\Viox" -Recurse -Filter "viox.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $installed) {
-            $installed = Get-ChildItem -Path "$env:ProgramFiles\Viox" -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            $installed = Get-ChildItem -Path "$env:ProgramFiles\Viox" -Recurse -Filter "viox.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           }
-          if (-not $installed) { throw "Installed Viox executable not found" }
+          if (-not $installed) {
+            Get-ChildItem -Path "$env:LOCALAPPDATA\Viox" -Recurse -ErrorAction SilentlyContinue
+            throw "Installed viox.exe not found"
+          }
           Write-Host "Installed executable: $($installed.FullName) ($($installed.Length) bytes)"
 
           $app = Start-Process -FilePath $installed.FullName -PassThru
